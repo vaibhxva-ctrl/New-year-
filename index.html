@@ -35,7 +35,8 @@ button{font:inherit;cursor:pointer}
 .cta:active{transform:scale(.98)}
 .scrollhint{font-size:.7rem;color:#bda6d2;letter-spacing:.18em;margin-top:14px}
 .welcome-burst{color:var(--gold);letter-spacing:.28em;font-size:.65rem;border:1px solid #d4a9f766;border-radius:20px;padding:7px 14px;margin-bottom:20px}
-#fireworks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#fireworks,#fireworks2{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+section>*:not(canvas){position:relative;z-index:1}
 .memories{justify-content:flex-start;padding-top:9vh}
 .memories .sub{margin-bottom:25px}
 .gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;width:min(100%,470px);margin:0 auto}
@@ -169,78 +170,79 @@ function fireworks(id){
 }
 fireworks('fireworks'); 
  
+
 function heartParticles() {
   const canvas = document.getElementById('fireworks2');
   const ctx = canvas.getContext('2d');
   let dots = [];
+  let frame = 0;
 
-  function resize() {
-    canvas.width = canvas.clientWidth * devicePixelRatio;
-    canvas.height = canvas.clientHeight * devicePixelRatio;
-    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-  }
-
-  resize();
-  window.addEventListener('resize', resize);
-
-  function createHeart() {
+  function makeHeart(w, h) {
     dots = [];
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    const scale = Math.min(w / 36, h / 42) * 0.85;
+    const scale = Math.min(w / 38, h / 44) * 0.82;
 
-    for (let i = 0; i < 500; i++) {
+    for (let i = 0; i < 420; i++) {
       const t = Math.random() * Math.PI * 2;
-      const x = 16 * Math.pow(Math.sin(t), 3);
-      const y = 13 * Math.cos(t) - 5 * Math.cos(2*t)
-              - 2 * Math.cos(3*t) - Math.cos(4*t);
+      const hx = 16 * Math.pow(Math.sin(t), 3);
+      const hy = 13 * Math.cos(t)
+        - 5 * Math.cos(2 * t)
+        - 2 * Math.cos(3 * t)
+        - Math.cos(4 * t);
 
       dots.push({
-        x: w / 2 + x * scale,
-        y: h * 0.43 - y * scale,
-        startX: Math.random() * w,
-        startY: Math.random() * h,
-        size: 0.8 + Math.random() * 1.8,
-        delay: Math.random() * 100,
+        x: w / 2 + hx * scale,
+        y: h * 0.43 - hy * scale,
+        size: 1 + Math.random() * 1.5,
         phase: Math.random() * Math.PI * 2
       });
     }
   }
 
-  let frame = 0;
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    makeHeart(rect.width, rect.height);
+  }
 
   function draw() {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
+
     ctx.clearRect(0, 0, w, h);
     frame++;
 
-    dots.forEach(d => {
-      const progress = Math.min(1, Math.max(0, (frame - d.delay) / 100));
-      const ease = progress * progress * (3 - 2 * progress);
-      const x = d.startX + (d.x - d.startX) * ease;
-      const y = d.startY + (d.y - d.startY) * ease;
-      const glow = 0.55 + 0.45 * Math.sin(frame * 0.04 + d.phase);
+    for (const d of dots) {
+      const pulse =
+        0.65 + 0.35 * Math.sin(frame * 0.035 + d.phase);
 
-      ctx.globalAlpha = glow;
-      ctx.fillStyle = Math.random() > 0.3 ? '#fff5ff' : '#ff8db6';
-      ctx.shadowBlur = 8;
+      ctx.globalAlpha = pulse;
+      ctx.fillStyle = d.phase > 2 ? '#fff5ff' : '#ff8db6';
+      ctx.shadowBlur = 9;
       ctx.shadowColor = '#ff8db6';
+
       ctx.beginPath();
-      ctx.arc(x, y, d.size, 0, Math.PI * 2);
+      ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
       ctx.fill();
-    });
+    }
 
     ctx.globalAlpha = 1;
     ctx.shadowBlur = 0;
     requestAnimationFrame(draw);
   }
 
-  createHeart();
+  resize();
+  window.addEventListener('resize', resize);
   draw();
 }
 
 heartParticles();
+
+
 
 </script>
 </body>
